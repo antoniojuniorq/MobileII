@@ -7,6 +7,7 @@ Swagger interativo: `http://localhost:8000/docs`.
 - **Formato:** JSON, UTF-8
 - **Autenticação:** `Authorization: Bearer <auth_code>` (o `auth_code` vem do login)
 - **Credenciais de teste:** agente `123456` / `ace123` · supervisor `654321` / `sup123`
+  (agentes de exemplo, fictícios: `234567`, `345678`, `456789`, senha `ace123`)
 
 ## Formato de erro (todas as rotas)
 
@@ -58,6 +59,7 @@ Exemplo de `422`:
 | GET | `/quadras` | sim | Quadras de atuação com o andamento do dia |
 | GET | `/quadras/{id}` | sim | Planta da quadra: conjuntos, lotes (posição e situação) e áreas livres |
 | POST | `/quadras/{id}/lotes/{lote}/visita` | sim (agente) | Registra a visita do lote |
+| GET | `/equipe` | sim | Agentes de campo da equipe (Antonio primeiro) |
 | POST | `/dev/reset` | não | Restaura os dados iniciais (só no mock) |
 
 ---
@@ -245,8 +247,11 @@ ou `building` (escola, igreja, postos).
 ### POST `/quadras/{id}/lotes/{lote}/visita`
 
 ```json
-{ "resultado": "visitado", "criadouros": 2, "larvas": 15, "animais": 0, "focos": 1 }
+{ "resultado": "visitado", "tipo_imovel": "casa", "criadouros": 2, "larvas": 15, "animais": 0, "focos": 1 }
 ```
+
+`tipo_imovel` é obrigatório: `casa`, `condominio`, `comercial`, `terreno_baldio` ou `outro`.
+A visita gravada traz também `agente` e `agente_id` (quem registrou).
 
 `resultado`: `visitado` ou `recusado` (recusa ou não atendido → lote `sem_acesso`, números zerados).
 Números negativos respondem `422`. Só o perfil agente registra (`403 forbidden` para supervisor).
@@ -260,7 +265,7 @@ Responde o lote atualizado.
 | Escolha da quadra | `GET /quadras` |
 | Home do agente / Mapa 3D / Visitas | `GET /me`, `GET /quadras/{id}` |
 | Registrar visita (folha do lote) | `POST /quadras/{id}/lotes/{lote}/visita` |
-| Painel do supervisor | `GET /me`, `GET /quadras`, `GET /quadras/{id}` |
+| Painel do supervisor (panorama e por agente) | `GET /me`, `GET /equipe`, `GET /quadras`, `GET /quadras/{id}` |
 | Perfil — Sair | `POST /auth/logout` |
 
 As rotas `/summary/today` e `/visits` continuam no servidor, mas o app passou a usar as de quadra.

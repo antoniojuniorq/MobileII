@@ -23,12 +23,14 @@ class QuadrasRepository {
     required String quadraId,
     required String loteId,
     required ResultadoVisita resultado,
+    required TipoImovel tipoImovel,
     Achados achados = const Achados(),
   }) async {
     final json = await _api.post(
       '/quadras/$quadraId/lotes/$loteId/visita',
       body: {
         'resultado': resultado.apiValue,
+        'tipo_imovel': tipoImovel.apiValue,
         if (resultado == ResultadoVisita.visitado) ...achados.toJson(),
       },
     );

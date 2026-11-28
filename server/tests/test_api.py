@@ -112,7 +112,7 @@ def test_quadra_1106():
     lotes = [lote for c in q["conjuntos"] for lote in c["lotes"]]
     assert q["total_lotes"] == len(lotes) > 800
     assert len({lote["id"] for lote in lotes}) == len(lotes)
-    assert (q["visitados"], q["sem_acesso"]) == (6, 2)
+    assert (q["visitados"], q["sem_acesso"]) == (21, 6)
     nomes = {c["nome"] for c in q["conjuntos"]}
     assert {f"QI {n:02d}" for n in range(1, 48)} <= nomes
     assert {"QC 01", "QC 02", "ACSV-SE 112"} <= nomes
@@ -140,16 +140,19 @@ def test_planta_fiel_ao_pdf():
 
 def test_registrar_visita_no_lote():
     h = _auth()
-    body = {"resultado": "visitado", "criadouros": 2, "larvas": 15, "animais": 1, "focos": 1}
+    body = {"resultado": "visitado", "tipo_imovel": "casa",
+            "criadouros": 2, "larvas": 15, "animais": 1, "focos": 1}
     r = client.post("/quadras/1106/lotes/QI03-L05/visita", json=body, headers=h)
     assert r.status_code == 200
     lote = r.json()
     assert lote["status"] == "visitado" and lote["visita"]["larvas"] == 15
-    assert client.get("/quadras/1106", headers=h).json()["visitados"] == 7
+    assert lote["visita"]["tipo_imovel"] == "casa"
+    assert lote["visita"]["agente_id"] == 1
+    assert client.get("/quadras/1106", headers=h).json()["visitados"] == 22
 
 
 def test_recusa_zera_numeros():
-    body = {"resultado": "recusado", "criadouros": 9}
+    body = {"resultado": "recusado", "tipo_imovel": "comercial", "criadouros": 9}
     r = client.post("/quadras/1106/lotes/QI03-L06/visita", json=body, headers=_auth())
     assert r.json()["status"] == "sem_acesso"
     assert r.json()["visita"]["criadouros"] == 0
@@ -158,14 +161,47 @@ def test_recusa_zera_numeros():
 def test_visita_valida_numeros_e_lote():
     h = _auth()
     bad = client.post("/quadras/1106/lotes/QI03-L05/visita",
-                      json={"resultado": "visitado", "larvas": -1}, headers=h)
+                      json={"resultado": "visitado", "tipo_imovel": "casa", "larvas": -1}, headers=h)
     assert bad.status_code == 422
-    none = client.post("/quadras/1106/lotes/XX/visita", json={"resultado": "visitado"}, headers=h)
+    sem_tipo = client.post("/quadras/1106/lotes/QI03-L05/visita",
+                           json={"resultado": "visitado"}, headers=h)
+    assert sem_tipo.status_code == 422
+    errado = client.post("/quadras/1106/lotes/QI03-L05/visita",
+                         json={"resultado": "visitado", "tipo_imovel": "castelo"}, headers=h)
+    assert errado.status_code == 422
+    none = client.post("/quadras/1106/lotes/XX/visita",
+                       json={"resultado": "visitado", "tipo_imovel": "casa"}, headers=h)
     assert none.json()["error"]["code"] == "lote_not_found"
 
 
 def test_supervisor_nao_registra_visita():
     code = client.post("/auth/login", json=SUP).json()["auth_code"]
-    r = client.post("/quadras/1106/lotes/QI03-L05/visita", json={"resultado": "visitado"},
+    r = client.post("/quadras/1106/lotes/QI03-L05/visita",
+                    json={"resultado": "visitado", "tipo_imovel": "casa"},
                     headers={"Authorization": f"Bearer {code}"})
     assert r.status_code == 403
+
+
+# ------------------------------------------------------------------ equipe
+
+
+def test_equipe_com_antonio_primeiro():
+    code = client.post("/auth/login", json=SUP).json()["auth_code"]
+    eq = client.get("/equipe", headers={"Authorization": f"Bearer {code}"}).json()
+    assert eq[0]["nome"] == "Antonio Junior"
+    assert len(eq) == 4 and all(a["perfil"] == "agente" for a in eq)
+
+
+def test_visitas_de_cada_agente():
+    q = client.get("/quadras/1106", headers=_auth()).json()
+    por_agente = {}
+    for c in q["conjuntos"]:
+        for lt in c["lotes"]:
+            if lt["visita"]:
+                por_agente[lt["visita"]["agente"]] = por_agente.get(lt["visita"]["agente"], 0) + 1
+    assert por_agente == {"Antonio Junior": 8, "Carla Souza": 9, "Rafael Lima": 4, "Juliana Ramos": 6}
+
+
+def test_agente_de_exemplo_entra():
+    r = client.post("/auth/login", json={"matricula": "234567", "senha": "ace123"})
+    assert r.json()["agent"]["nome"] == "Carla Souza"

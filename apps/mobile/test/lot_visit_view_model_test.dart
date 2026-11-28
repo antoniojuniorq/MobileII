@@ -14,11 +14,14 @@ void main() {
     var chamadas = 0;
     final vm = LotVisitViewModel(
       lote: _pendente,
-      salvar: (_, __) async {
+      salvar: (_, __, ___) async {
         chamadas++;
         return null;
       },
     );
+    await vm.salvar();
+    expect(vm.error, 'Escolha o tipo de imóvel.');
+    vm.escolherTipo(TipoImovel.casa);
     await vm.salvar();
     expect(vm.error, 'Escolha o resultado da visita.');
     expect(chamadas, 0);
@@ -29,11 +32,12 @@ void main() {
     Achados? enviado;
     final vm = LotVisitViewModel(
       lote: _pendente,
-      salvar: (r, a) async {
+      salvar: (t, r, a) async {
         enviado = a;
         return null;
       },
     );
+    vm.escolherTipo(TipoImovel.condominio);
     vm.escolher(ResultadoVisita.visitado);
     vm.setCriadouros(2);
     vm.setLarvas(15);
@@ -49,11 +53,12 @@ void main() {
     Achados? enviado;
     final vm = LotVisitViewModel(
       lote: _pendente,
-      salvar: (r, a) async {
+      salvar: (t, r, a) async {
         enviado = a;
         return null;
       },
     );
+    vm.escolherTipo(TipoImovel.casa);
     vm.escolher(ResultadoVisita.visitado);
     vm.setLarvas(9);
     vm.escolher(ResultadoVisita.recusado);
@@ -64,8 +69,9 @@ void main() {
   test('erro da API fica na tela e permite tentar de novo', () async {
     final vm = LotVisitViewModel(
       lote: _pendente,
-      salvar: (_, __) async => 'Sem conexão com o servidor.',
+      salvar: (_, __, ___) async => 'Sem conexão com o servidor.',
     );
+    vm.escolherTipo(TipoImovel.outro);
     vm.escolher(ResultadoVisita.recusado);
     await vm.salvar();
     expect(vm.error, 'Sem conexão com o servidor.');

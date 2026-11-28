@@ -10,7 +10,8 @@ import '../shared/quadra_map_view.dart';
 import '../shared/quadra_widgets.dart';
 import 'supervisor_view_model.dart';
 
-/// Painel do supervisor: andamento da quadra, achados, mapa e visitas (só leitura).
+/// Painel do supervisor: panorama da equipe em campo e o dia de cada agente
+/// (só leitura), mais o mapa 3D da quadra.
 class SupervisorScene extends StatefulWidget {
   const SupervisorScene({super.key, required this.core});
 
@@ -105,7 +106,7 @@ class _SupervisorSceneState extends State<SupervisorScene> {
   }
 
   Widget _overview(Quadra q) {
-    final trabalhados = lotesTrabalhados(q);
+    final sel = _vm.selecionado;
     return RefreshIndicator(
       onRefresh: () => _vm.load(silent: true),
       child: ListView(
@@ -113,60 +114,201 @@ class _SupervisorSceneState extends State<SupervisorScene> {
         padding: const EdgeInsets.fromLTRB(
             AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
         children: [
-          Text('Andamento de hoje', style: context.text.headlineSmall),
+          Text(
+              sel == null
+                  ? 'Panorama de hoje'
+                  : 'Dia de ${sel.agente.primeiroNome}',
+              style: context.text.headlineSmall),
           const SizedBox(height: AceSpacing.x1),
           Text(
-            'Atualize puxando a tela para baixo.',
+            sel == null
+                ? '${_vm.emCampo} de ${_vm.equipe.length} agentes em campo · ${q.nome}'
+                : 'Matrícula ${sel.agente.matricula} · ${q.nome}',
             style:
                 context.text.bodyMedium?.copyWith(color: context.ace.textMuted),
           ),
-          if (_vm.quadras.length > 1) ...[
-            const SizedBox(height: AceSpacing.x3),
-            Wrap(
-              spacing: AceSpacing.x2,
-              children: [
-                for (final r in _vm.quadras)
-                  ChoiceChip(
-                    label: Text(r.nome),
-                    selected: r.id == q.id,
-                    onSelected: (_) => _vm.load(quadraId: r.id),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: AceSpacing.x5),
-          QuadraProgressCard(quadra: q),
-          const SizedBox(height: AceSpacing.x5),
-          Text('Encontrado na quadra', style: context.text.titleMedium),
-          const SizedBox(height: AceSpacing.x3),
-          AchadosRow(achados: q.achados),
-          const SizedBox(height: AceSpacing.x3),
-          AceButton(
-            label: 'Ver mapa 3D da quadra',
-            icon: Icons.view_in_ar_outlined,
-            variant: AceButtonVariant.secondary,
-            onPressed: () => setState(() => _tab = 1),
+          const SizedBox(height: AceSpacing.x4),
+          AceSelectField<int>(
+            label: 'Agente de campo',
+            icon: Icons.badge_outlined,
+            value: _vm.agenteId ?? 0,
+            onChanged: (id) => _vm.escolherAgente(id == 0 ? null : id),
+            options: [
+              const AceSelectOption(
+                  value: 0,
+                  label: 'Todos os agentes',
+                  icon: Icons.groups_outlined),
+              for (final r in _vm.resumoEquipe)
+                AceSelectOption(
+                  value: r.agente.id,
+                  label: r.agente.nome,
+                  detail: r.total == 1 ? '1 visita' : '${r.total} visitas',
+                  icon: Icons.person_outline,
+                ),
+            ],
           ),
-          AceSectionHeader(
-              title: 'Visitas registradas (${trabalhados.length})'),
-          if (trabalhados.isEmpty)
-            const AceCard(
-              child: AceEmptyState(
-                icon: Icons.fact_check_outlined,
-                title: 'Nenhuma visita ainda',
-                message:
-                    'As visitas dos agentes aparecem aqui assim que forem salvas.',
-              ),
-            )
-          else
-            for (final l in trabalhados)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AceSpacing.x2),
-                child: LoteTile(quadra: q, lote: l, onTap: () => _openLote(l)),
-              ),
+          const SizedBox(height: AceSpacing.x5),
+          if (sel == null) ..._panorama(q) else ..._agente(q, sel),
         ],
       ),
     );
+  }
+
+  /// Visão da equipe inteira.
+  List<Widget> _panorama(Quadra q) {
+    final equipe = _vm.resumoEquipe;
+    final recentes = lotesTrabalhados(q).take(8).toList();
+    final visitas = equipe.fold(0, (s, r) => s + r.total);
+    final recusas = equipe.fold(0, (s, r) => s + r.semAcesso);
+    return [
+      IntrinsicHeight(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: AceStatCard(
+                value: '${_vm.emCampo}',
+                label: 'Em campo',
+                icon: Icons.directions_walk),
+          ),
+          const SizedBox(width: AceSpacing.x2),
+          Expanded(
+            child: AceStatCard(
+                value: '$visitas',
+                label: 'Visitas hoje',
+                icon: Icons.fact_check_outlined),
+          ),
+          const SizedBox(width: AceSpacing.x2),
+          Expanded(
+            child: AceStatCard(
+                value: '$recusas',
+                label: 'Recusa / ausente',
+                icon: Icons.do_not_disturb_on_outlined),
+          ),
+        ],
+      )),
+      const SizedBox(height: AceSpacing.x3),
+      QuadraProgressCard(quadra: q),
+      AceSectionHeader(title: 'Equipe em campo'),
+      for (final r in equipe)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AceSpacing.x2),
+          child: _AgenteTile(
+              resumo: r, onTap: () => _vm.escolherAgente(r.agente.id)),
+        ),
+      const SizedBox(height: AceSpacing.x3),
+      Text('Encontrado na quadra', style: context.text.titleMedium),
+      const SizedBox(height: AceSpacing.x3),
+      AchadosRow(achados: q.achados),
+      AceSectionHeader(
+        title: 'Últimas visitas',
+        actionLabel: 'Ver no mapa',
+        onAction: () => setState(() => _tab = 1),
+      ),
+      if (recentes.isEmpty)
+        const AceCard(
+          child: AceEmptyState(
+            icon: Icons.fact_check_outlined,
+            title: 'Nenhuma visita ainda',
+            message:
+                'As visitas dos agentes aparecem aqui assim que forem salvas.',
+          ),
+        )
+      else
+        for (final l in recentes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AceSpacing.x2),
+            child: LoteTile(
+                quadra: q,
+                lote: l,
+                mostrarAgente: true,
+                onTap: () => _openLote(l)),
+          ),
+    ];
+  }
+
+  /// Visão de um agente escolhido.
+  List<Widget> _agente(Quadra q, ResumoAgente r) {
+    return [
+      AceCard(
+        child: Row(
+          children: [
+            _Iniciais(nome: r.agente.nome, ativo: r.emCampo),
+            const SizedBox(width: AceSpacing.x3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(r.agente.nome, style: context.text.titleMedium),
+                  Text(
+                    r.emCampo
+                        ? 'Em campo desde ${r.primeira} · última visita ${r.ultima}'
+                        : 'Nenhuma visita registrada hoje',
+                    style: context.text.bodySmall
+                        ?.copyWith(color: context.ace.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AceSpacing.x3),
+      IntrinsicHeight(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: AceStatCard(
+                value: '${r.total}',
+                label: 'Visitas',
+                icon: Icons.fact_check_outlined),
+          ),
+          const SizedBox(width: AceSpacing.x2),
+          Expanded(
+            child: AceStatCard(
+                value: '${r.visitados}',
+                label: 'Visitados',
+                icon: Icons.check_circle_outline),
+          ),
+          const SizedBox(width: AceSpacing.x2),
+          Expanded(
+            child: AceStatCard(
+                value: '${r.semAcesso}',
+                label: 'Recusa / ausente',
+                icon: Icons.do_not_disturb_on_outlined),
+          ),
+        ],
+      )),
+      const SizedBox(height: AceSpacing.x5),
+      Text('Encontrado por ${r.agente.primeiroNome}',
+          style: context.text.titleMedium),
+      const SizedBox(height: AceSpacing.x3),
+      AchadosRow(achados: r.achados),
+      AceSectionHeader(
+          title: 'Visitas de ${r.agente.primeiroNome} (${r.total})'),
+      if (r.visitas.isEmpty)
+        const AceCard(
+          child: AceEmptyState(
+            icon: Icons.fact_check_outlined,
+            title: 'Nenhuma visita ainda',
+            message: 'Quando este agente salvar uma visita, ela aparece aqui.',
+          ),
+        )
+      else
+        for (final l in r.visitas)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AceSpacing.x2),
+            child: LoteTile(quadra: q, lote: l, onTap: () => _openLote(l)),
+          ),
+      const SizedBox(height: AceSpacing.x3),
+      AceButton(
+        label: 'Voltar ao panorama da equipe',
+        icon: Icons.groups_outlined,
+        variant: AceButtonVariant.secondary,
+        onPressed: () => _vm.escolherAgente(null),
+      ),
+    ];
   }
 
   @override
@@ -206,6 +348,88 @@ class _SupervisorSceneState extends State<SupervisorScene> {
               label: 'Perfil'),
         ],
       ),
+    );
+  }
+}
+
+/// Linha de um agente no panorama: iniciais, nome, contagem e última visita.
+class _AgenteTile extends StatelessWidget {
+  const _AgenteTile({required this.resumo, required this.onTap});
+  final ResumoAgente resumo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = resumo;
+    final muted =
+        context.text.bodySmall?.copyWith(color: context.ace.textMuted);
+    return AceCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(AceSpacing.x3),
+      child: Row(
+        children: [
+          _Iniciais(nome: r.agente.nome, ativo: r.emCampo),
+          const SizedBox(width: AceSpacing.x3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r.agente.nome, style: context.text.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  r.emCampo
+                      ? '${r.visitados} visitados · ${r.semAcesso} recusa/ausente · última ${r.ultima}'
+                      : 'Sem visitas hoje',
+                  style: muted,
+                ),
+              ],
+            ),
+          ),
+          Text('${r.total}', style: context.text.titleLarge),
+          const SizedBox(width: AceSpacing.x1),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
+  }
+}
+
+/// Círculo com as iniciais; ponto verde quando o agente está em campo.
+class _Iniciais extends StatelessWidget {
+  const _Iniciais({required this.nome, required this.ativo});
+  final String nome;
+  final bool ativo;
+
+  @override
+  Widget build(BuildContext context) {
+    final partes = nome.split(' ').where((p) => p.isNotEmpty).toList();
+    final ini = (partes.first[0] + (partes.length > 1 ? partes.last[0] : ''))
+        .toUpperCase();
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: context.colors.primaryContainer,
+          child: Text(ini,
+              style: context.text.titleSmall
+                  ?.copyWith(color: context.colors.onPrimaryContainer)),
+        ),
+        if (ativo)
+          Positioned(
+            right: -1,
+            bottom: -1,
+            child: Container(
+              width: 13,
+              height: 13,
+              decoration: BoxDecoration(
+                color: AceLotStatus.visitado.color,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.colors.surface, width: 2),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

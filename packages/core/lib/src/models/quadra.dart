@@ -29,6 +29,22 @@ enum ResultadoVisita {
       value == 'recusado' ? ResultadoVisita.recusado : ResultadoVisita.visitado;
 }
 
+/// Tipo de imóvel informado pelo agente ao abrir o lote.
+enum TipoImovel {
+  casa('casa', 'Casa'),
+  condominio('condominio', 'Condomínio'),
+  comercial('comercial', 'Comercial'),
+  terrenoBaldio('terreno_baldio', 'Terreno baldio'),
+  outro('outro', 'Outro');
+
+  const TipoImovel(this.apiValue, this.label);
+  final String apiValue;
+  final String label;
+
+  static TipoImovel? fromApi(String? value) =>
+      TipoImovel.values.where((t) => t.apiValue == value).firstOrNull;
+}
+
 /// O que foi encontrado no lote visitado.
 class Achados {
   const Achados({
@@ -63,18 +79,26 @@ class VisitaLote {
     required this.resultado,
     required this.horario,
     required this.agente,
+    this.agenteId,
+    this.tipoImovel,
     this.achados = const Achados(),
   });
 
   final ResultadoVisita resultado;
   final String horario;
+
+  /// Nome de quem registrou.
   final String agente;
+  final int? agenteId;
+  final TipoImovel? tipoImovel;
   final Achados achados;
 
   factory VisitaLote.fromJson(Map<String, dynamic> json) => VisitaLote(
         resultado: ResultadoVisita.fromApi(json['resultado'] as String),
         horario: json['horario'] as String,
         agente: json['agente'] as String,
+        agenteId: (json['agente_id'] as num?)?.toInt(),
+        tipoImovel: TipoImovel.fromApi(json['tipo_imovel'] as String?),
         achados: Achados(
           criadouros: (json['criadouros'] as num? ?? 0).toInt(),
           larvas: (json['larvas'] as num? ?? 0).toInt(),

@@ -61,13 +61,14 @@ class HomeViewModel extends SceneViewModel {
   }
 
   /// Salva a visita do lote. Retorna `null` se deu certo, ou a mensagem de erro.
-  Future<String?> registrar(
-      Lote lote, ResultadoVisita resultado, Achados achados) async {
+  Future<String?> registrar(Lote lote, TipoImovel tipo,
+      ResultadoVisita resultado, Achados achados) async {
     try {
       await _quadras.registrarVisita(
         quadraId: quadraId,
         loteId: lote.id,
         resultado: resultado,
+        tipoImovel: tipo,
         achados: achados,
       );
       await load(silent: true);

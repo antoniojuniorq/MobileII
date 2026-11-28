@@ -259,17 +259,44 @@ void main() {
         quadraId: '1106',
         loteId: 'QI01-L01',
         resultado: ResultadoVisita.visitado,
+        tipoImovel: TipoImovel.casa,
         achados: const Achados(criadouros: 1, larvas: 4),
       );
       await core.quadras.registrarVisita(
         quadraId: '1106',
         loteId: 'QI01-L02',
         resultado: ResultadoVisita.recusado,
+        tipoImovel: TipoImovel.terrenoBaldio,
         achados: const Achados(criadouros: 9),
       );
-      expect(bodies.first,
-          {'resultado': 'visitado', 'criadouros': 1, 'larvas': 4, 'animais': 0, 'focos': 0});
-      expect(bodies.last, {'resultado': 'recusado'});
+      expect(bodies.first, {
+        'resultado': 'visitado',
+        'tipo_imovel': 'casa',
+        'criadouros': 1,
+        'larvas': 4,
+        'animais': 0,
+        'focos': 0,
+      });
+      expect(bodies.last, {'resultado': 'recusado', 'tipo_imovel': 'terreno_baldio'});
     });
-  });
+      test('equipe e tipo de imóvel vêm da API', () async {
+      final core = AceCore.create(
+        baseUrl: 'http://x',
+        storage: InMemoryAuthStorage('t'),
+        httpClient: MockClient((req) async => jsonResponse([
+              {...(loginBody['agent'] as Map), 'perfil': 'agente'},
+              {'id': 3, 'nome': 'Carla Souza', 'matricula': '234567', 'municipio': 'Palmas - TO', 'area': 'Área 07', 'perfil': 'agente'},
+            ])),
+      );
+      final eq = await core.agent.equipe();
+      expect(eq.map((a) => a.primeiroNome), ['Antonio', 'Carla']);
+      final v = VisitaLote.fromJson({
+        'resultado': 'visitado', 'horario': '08:00', 'agente': 'Carla Souza', 'agente_id': 3,
+        'tipo_imovel': 'terreno_baldio',
+      });
+      expect(v.tipoImovel, TipoImovel.terrenoBaldio);
+      expect(v.tipoImovel!.label, 'Terreno baldio');
+      expect(v.agenteId, 3);
+    });
+});
 }

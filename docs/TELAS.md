@@ -29,8 +29,11 @@ Splash/Gate ──(sem sessão)──▶ Login ─┬─(agente)─────�
      └──(com sessão)──▶ agente com quadra salva → Home · sem quadra → Escolha · supervisor → Painel
 Home do agente (abas):  Início · Mapa 3D · Visitas · Perfil (trocar quadra, sair)
 Mapa 3D ──toque no conjunto──▶ aproxima ──toque na casa──▶ Folha "Lote N"
-Folha "Lote N": Visitado (criadouros, larvas, animais, locais com focos) | Recusado / não atendido
+Folha "Lote N": Tipo de imóvel (Casa, Condomínio, Comercial, Terreno baldio, Outro) →
+  Visitado (criadouros, larvas, animais, locais com focos) | Recusado / não atendido
 Painel do supervisor (abas): Painel · Mapa 3D (só leitura) · Perfil
+  Painel: panorama da equipe em campo; campo "Agente de campo" (Antonio primeiro) abre o dia
+  de um agente: visitas, recusas, achados e lista de lotes
 ```
 
 ### Mapa 3D da quadra (`AceIsoMap`)

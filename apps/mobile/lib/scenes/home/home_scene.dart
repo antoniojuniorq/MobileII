@@ -70,7 +70,8 @@ class _HomeSceneState extends State<HomeScene> {
       builder: (_) => LotVisitSheet(
         quadra: q,
         lote: lote,
-        onSave: (resultado, achados) => _vm.registrar(lote, resultado, achados),
+        onSave: (tipo, resultado, achados) =>
+            _vm.registrar(lote, tipo, resultado, achados),
       ),
     );
     if (!mounted) return;
@@ -112,7 +113,7 @@ class _HomeSceneState extends State<HomeScene> {
         ),
       1 => QuadraMapView(
           quadra: q, selectedLoteId: _selectedLote, onLoteTap: _openLote),
-      2 => VisitsTab(quadra: q, onOpenLote: _openLote),
+      2 => VisitsTab(quadra: q, agenteId: _vm.agent!.id, onOpenLote: _openLote),
       _ => ProfileTab(
           agent: _vm.agent!,
           onLogout: _leave,

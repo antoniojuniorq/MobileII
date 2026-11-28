@@ -22,3 +22,5 @@ export 'src/components/ace_choice_card.dart';
 export 'src/components/ace_counter_field.dart';
 export 'src/components/ace_iso_map.dart';
 export 'src/components/ace_lot_legend.dart';
+export 'src/components/ace_option_chips.dart';
+export 'src/components/ace_select_field.dart';

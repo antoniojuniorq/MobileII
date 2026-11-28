@@ -113,13 +113,30 @@ class _LotVisitSheetState extends State<LotVisitSheet> {
         type: AceFeedback.info,
       );
     }
-    if (v.resultado == ResultadoVisita.recusado) {
-      return const AceInlineMessage(
-        message: 'Recusa ou ninguém em casa. Lote para recuperar.',
-        type: AceFeedback.info,
-      );
-    }
-    return _AchadosGrid(achados: v.achados);
+    final tipo = v.tipoImovel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (tipo != null) ...[
+          Row(
+            children: [
+              Icon(tipoImovelIcon(tipo), color: context.colors.primary),
+              const SizedBox(width: AceSpacing.x2),
+              Text('Tipo de imóvel: ${tipo.label}',
+                  style: context.text.titleSmall),
+            ],
+          ),
+          const SizedBox(height: AceSpacing.x4),
+        ],
+        if (v.resultado == ResultadoVisita.recusado)
+          const AceInlineMessage(
+            message: 'Recusa ou ninguém em casa. Lote para recuperar.',
+            type: AceFeedback.info,
+          )
+        else
+          _AchadosGrid(achados: v.achados),
+      ],
+    );
   }
 
   Widget _editBody(BuildContext context) {
@@ -128,6 +145,18 @@ class _LotVisitSheetState extends State<LotVisitSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text('Tipo de imóvel', style: context.text.titleMedium),
+        const SizedBox(height: AceSpacing.x3),
+        AceOptionChips<TipoImovel>(
+          enabled: !vm.saving,
+          value: vm.tipo,
+          onChanged: vm.escolherTipo,
+          options: [
+            for (final t in TipoImovel.values)
+              AceChipOption(value: t, label: t.label, icon: tipoImovelIcon(t)),
+          ],
+        ),
+        const SizedBox(height: AceSpacing.x5),
         Text('Resultado da visita', style: context.text.titleMedium),
         const SizedBox(height: AceSpacing.x3),
         IntrinsicHeight(

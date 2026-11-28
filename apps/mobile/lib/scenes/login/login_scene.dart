@@ -170,8 +170,7 @@ class _LoginSceneState extends State<LoginScene> {
   }
 }
 
-/// Topo do login: marca e uma frase sobre o trabalho, sobre o petróleo da
-/// marca. Entra uma vez ao abrir.
+/// Topo do login: só o nome do app, sobre o fundo da tela. Entra uma vez ao abrir.
 class _LoginHero extends StatefulWidget {
   const _LoginHero();
 
@@ -193,57 +192,23 @@ class _LoginHeroState extends State<_LoginHero> {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    const onBrand = AceColors.teal50;
-    return Container(
-      color: AceColors.teal700,
+    return Padding(
       padding: EdgeInsets.fromLTRB(
-          AceSpacing.page, top + AceSpacing.x6, AceSpacing.page, AceSpacing.x6),
+          AceSpacing.page, top + AceSpacing.x8, AceSpacing.page, 0),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: AnimatedSlide(
-            offset: _shown ? Offset.zero : const Offset(0, 0.06),
-            duration: const Duration(milliseconds: 520),
-            curve: AceMotion.curve,
-            child: AnimatedOpacity(
-              opacity: _shown ? 1 : 0,
-              duration: const Duration(milliseconds: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AceColors.white,
-                          borderRadius: BorderRadius.circular(AceRadius.sm),
-                        ),
-                        child: const Icon(Icons.health_and_safety,
-                            color: AceColors.teal700, size: 20),
-                      ),
-                      const SizedBox(width: AceSpacing.x3),
-                      Text(
-                        'ACE CONTROL',
-                        style: context.text.titleMedium?.copyWith(
-                            color: AceColors.white, letterSpacing: 1.4),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AceSpacing.x6),
-                  Text(
-                    'Visita casa a casa, lote por lote.',
-                    style: context.text.headlineMedium
-                        ?.copyWith(color: AceColors.white),
-                  ),
-                  const SizedBox(height: AceSpacing.x2),
-                  Text(
-                    'Combate às endemias em Palmas - TO.',
-                    style: context.text.bodyLarge
-                        ?.copyWith(color: onBrand.withValues(alpha: 0.9)),
-                  ),
-                ],
+          child: AnimatedOpacity(
+            opacity: _shown ? 1 : 0,
+            duration: const Duration(milliseconds: 420),
+            child: SizedBox(
+              width: double.infinity,
+              child: Text(
+                'ACE CONTROL',
+                style: context.text.headlineMedium?.copyWith(
+                  color: context.colors.onSurface,
+                  letterSpacing: 1.2,
+                ),
               ),
             ),
           ),

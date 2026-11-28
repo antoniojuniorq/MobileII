@@ -55,10 +55,20 @@ List<Lote> lotesTrabalhados(Quadra q) =>
     q.lotes.where((l) => l.visita != null).toList()
       ..sort((a, b) => b.visita!.horario.compareTo(a.visita!.horario));
 
+/// Lotes trabalhados por um agente, o mais recente primeiro.
+List<Lote> lotesDoAgente(Quadra q, int agenteId) =>
+    lotesTrabalhados(q).where((l) => l.visita!.agenteId == agenteId).toList();
+
+/// Soma do que um agente encontrou.
+Achados achadosDe(Iterable<Lote> lotes) => lotes
+    .map((l) => l.visita?.achados ?? const Achados())
+    .fold(const Achados(), (a, b) => a + b);
+
 /// "08:10 · 3 criadouros · 12 larvas" ou "08:31 · recusa ou ninguém em casa"
 String visitaResumo(VisitaLote v) {
+  final inicio = [v.horario, if (v.tipoImovel != null) v.tipoImovel!.label];
   if (v.resultado == ResultadoVisita.recusado) {
-    return '${v.horario} · recusa ou ninguém em casa';
+    return [...inicio, 'recusa ou ninguém em casa'].join(' · ');
   }
   final a = v.achados;
   final partes = [
@@ -67,11 +77,20 @@ String visitaResumo(VisitaLote v) {
     if (a.animais > 0) _n(a.animais, 'animal', 'animais'),
     if (a.focos > 0) _n(a.focos, 'foco', 'focos'),
   ];
-  return [v.horario, if (partes.isEmpty) 'nada encontrado' else ...partes]
+  return [...inicio, if (partes.isEmpty) 'nada encontrado' else ...partes]
       .join(' · ');
 }
 
 String _n(int n, String um, String varios) => '$n ${n == 1 ? um : varios}';
+
+/// Ícone de cada tipo de imóvel.
+IconData tipoImovelIcon(TipoImovel t) => switch (t) {
+      TipoImovel.casa => Icons.home_outlined,
+      TipoImovel.condominio => Icons.apartment_outlined,
+      TipoImovel.comercial => Icons.storefront_outlined,
+      TipoImovel.terrenoBaldio => Icons.grass_outlined,
+      TipoImovel.outro => Icons.more_horiz,
+    };
 
 /// Ícones das quatro contagens da visita.
 abstract final class AchadoIcons {

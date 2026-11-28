@@ -102,9 +102,18 @@ SUPERVISOR = {
     "area": "Supervisão · Região Sul",
     "perfil": "supervisor",
 }
+# Agentes de exemplo (fictícios) para o panorama do supervisor; senha "ace123".
+EXEMPLOS = [
+    {"id": 3, "nome": "Carla Souza", "matricula": "234567"},
+    {"id": 4, "nome": "Rafael Lima", "matricula": "345678"},
+    {"id": 5, "nome": "Juliana Ramos", "matricula": "456789"},
+]
+AGENTES = [AGENT] + [
+    {**a, "municipio": "Palmas - TO", "area": "Área 07", "perfil": "agente"} for a in EXEMPLOS
+]
 # matrícula -> (usuário, senha)
 USERS = {
-    AGENT["matricula"]: (AGENT, "ace123"),
+    **{a["matricula"]: (a, "ace123") for a in AGENTES},
     SUPERVISOR["matricula"]: (SUPERVISOR, "sup123"),
 }
 SESSION_HOURS = 12
@@ -303,6 +312,7 @@ def update_visit(visit_id: int, body: VisitUpdate, _=Depends(current_agent)):
 # PDF (~1 m); x cresce para leste, y para sul.
 
 LoteStatus = Literal["pendente", "visitado", "sem_acesso"]
+TipoImovel = Literal["casa", "condominio", "comercial", "terreno_baldio", "outro"]
 Resultado = Literal["visitado", "recusado"]
 Ponto = tuple[float, float]
 
@@ -311,6 +321,8 @@ class VisitaLote(BaseModel):
     resultado: Resultado
     horario: str
     agente: str
+    agente_id: int
+    tipo_imovel: Optional[TipoImovel] = None
     criadouros: int = 0
     larvas: int = 0
     animais: int = 0
@@ -357,6 +369,7 @@ class Quadra(QuadraResumo):
 
 class VisitaRequest(BaseModel):
     resultado: Resultado
+    tipo_imovel: TipoImovel
     criadouros: int = Field(0, ge=0, le=999)
     larvas: int = Field(0, ge=0, le=9999)
     animais: int = Field(0, ge=0, le=99)
@@ -365,17 +378,37 @@ class VisitaRequest(BaseModel):
 
 _PLANTA_1106 = Path(__file__).parent / "data" / "quadra_1106.json"
 
-# visitas já feitas no começo do dia (demonstração)
-_SEED_LOTES = {
-    "QI01-L01": ("visitado", "07:40", 2, 0, 1, 0),
-    "QI01-L02": ("visitado", "07:52", 0, 0, 0, 0),
-    "QI01-L03": ("recusado", "08:01", 0, 0, 0, 0),
-    "QI01-L04": ("visitado", "08:10", 3, 12, 2, 1),
-    "QI01-L06": ("visitado", "08:24", 1, 0, 0, 0),
-    "QI01-L07": ("recusado", "08:31", 0, 0, 0, 0),
-    "QI02-L01": ("visitado", "08:45", 0, 0, 1, 0),
-    "QI02-L02": ("visitado", "08:58", 4, 30, 0, 2),
-}
+# visitas já feitas no começo do dia (demonstração):
+# (lote, agente, resultado, horário, tipo, criadouros, larvas, animais, focos)
+_SEED_VISITAS = [
+    ("QI01-L01", 1, "visitado", "07:40", "casa", 2, 0, 1, 0),
+    ("QI01-L02", 1, "visitado", "07:52", "casa", 0, 0, 0, 0),
+    ("QI01-L03", 1, "recusado", "08:01", "casa", 0, 0, 0, 0),
+    ("QI01-L04", 1, "visitado", "08:10", "condominio", 3, 12, 2, 1),
+    ("QI01-L06", 1, "visitado", "08:24", "casa", 1, 0, 0, 0),
+    ("QI01-L07", 1, "recusado", "08:31", "terreno_baldio", 0, 0, 0, 0),
+    ("QI02-L01", 1, "visitado", "08:45", "casa", 0, 0, 1, 0),
+    ("QI02-L02", 1, "visitado", "08:58", "casa", 4, 30, 0, 2),
+    ("QI14-L01", 3, "visitado", "07:35", "casa", 1, 0, 2, 0),
+    ("QI14-L02", 3, "visitado", "07:48", "casa", 0, 0, 0, 0),
+    ("QI14-L03", 3, "visitado", "08:02", "casa", 2, 8, 1, 1),
+    ("QI14-L04", 3, "recusado", "08:15", "casa", 0, 0, 0, 0),
+    ("QI14-L05", 3, "visitado", "08:27", "condominio", 0, 0, 0, 0),
+    ("QI14-L06", 3, "visitado", "08:40", "casa", 1, 0, 0, 0),
+    ("QI14-L07", 3, "visitado", "08:55", "terreno_baldio", 5, 46, 0, 3),
+    ("QI14-L08", 3, "recusado", "09:06", "casa", 0, 0, 0, 0),
+    ("QI14-L09", 3, "visitado", "09:20", "casa", 0, 0, 1, 0),
+    ("QI20-L01", 4, "visitado", "08:05", "casa", 0, 0, 1, 0),
+    ("QI20-L02", 4, "visitado", "08:19", "casa", 1, 3, 0, 1),
+    ("QI20-L03", 4, "visitado", "08:33", "outro", 0, 0, 0, 0),
+    ("QI20-L04", 4, "recusado", "08:41", "casa", 0, 0, 0, 0),
+    ("ACSVSE112-L01", 5, "visitado", "07:50", "comercial", 2, 0, 0, 1),
+    ("ACSVSE112-L02", 5, "visitado", "08:04", "comercial", 0, 0, 0, 0),
+    ("ACSVSE112-L03", 5, "visitado", "08:16", "comercial", 3, 21, 0, 2),
+    ("ACSVSE112-L04", 5, "recusado", "08:25", "comercial", 0, 0, 0, 0),
+    ("QI35-L01", 5, "visitado", "08:48", "casa", 0, 0, 2, 0),
+    ("QI35-L02", 5, "visitado", "09:02", "casa", 1, 0, 1, 0),
+]
 
 
 def _build_1106() -> dict:
@@ -392,13 +425,15 @@ def _build_1106() -> dict:
     }
 
 
-def _apply_visit(lote, resultado, horario, agente, cri=0, lar=0, ani=0, foc=0):
+def _apply_visit(lote, resultado, horario, agente, tipo=None, cri=0, lar=0, ani=0, foc=0):
     visitado = resultado == "visitado"
     lote["status"] = "visitado" if visitado else "sem_acesso"
     lote["visita"] = {
         "resultado": resultado,
         "horario": horario,
-        "agente": agente,
+        "agente": agente["nome"],
+        "agente_id": agente["id"],
+        "tipo_imovel": tipo,
         "criadouros": cri if visitado else 0,
         "larvas": lar if visitado else 0,
         "animais": ani if visitado else 0,
@@ -409,8 +444,9 @@ def _apply_visit(lote, resultado, horario, agente, cri=0, lar=0, ani=0, foc=0):
 def _seed_quadras() -> dict[str, dict]:
     q = _build_1106()
     by_id = {lote["id"]: lote for c in q["conjuntos"] for lote in c["lotes"]}
-    for lote_id, (res, hor, cri, lar, ani, foc) in _SEED_LOTES.items():
-        _apply_visit(by_id[lote_id], res, hor, AGENT["nome"], cri, lar, ani, foc)
+    agentes = {a["id"]: a for a in AGENTES}
+    for lote_id, ag, res, hor, tipo, cri, lar, ani, foc in _SEED_VISITAS:
+        _apply_visit(by_id[lote_id], res, hor, agentes[ag], tipo, cri, lar, ani, foc)
     return {q["id"]: q}
 
 
@@ -479,10 +515,16 @@ def registrar_visita(
     if lote is None:
         raise ApiError(404, "lote_not_found", "Lote não encontrado.")
     _apply_visit(
-        lote, body.resultado, datetime.now().strftime("%H:%M"), user["nome"],
+        lote, body.resultado, datetime.now().strftime("%H:%M"), user, body.tipo_imovel,
         body.criadouros, body.larvas, body.animais, body.focos,
     )
     return lote
+
+
+@app.get("/equipe", response_model=list[Agent], tags=["quadras"])
+def equipe(_=Depends(current_agent)):
+    """Agentes de campo da equipe. O agente logado de teste (Antonio) vem primeiro."""
+    return [AGENT] + sorted(AGENTES[1:], key=lambda a: a["nome"])
 
 
 # --------------------------------------------------------------------- dev

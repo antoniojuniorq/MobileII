@@ -4,19 +4,21 @@ import '../scene_view_model.dart';
 
 /// Salva a visita. Retorna `null` se deu certo, ou a mensagem de erro.
 typedef SalvarVisita = Future<String?> Function(
-    ResultadoVisita resultado, Achados achados);
+    TipoImovel tipo, ResultadoVisita resultado, Achados achados);
 
-/// Estado do formulário de visita de um lote: resultado escolhido, as quatro
+/// Estado do formulário de visita de um lote: tipo de imóvel, resultado, as quatro
 /// contagens, validação e envio. Quem de fato grava é [SalvarVisita]
 /// (no agente, `HomeViewModel.registrar`).
 class LotVisitViewModel extends SceneViewModel {
   LotVisitViewModel({required Lote lote, SalvarVisita? salvar})
       : _salvar = salvar,
+        tipo = lote.visita?.tipoImovel,
         resultado = lote.visita?.resultado,
         achados = lote.visita?.achados ?? const Achados();
 
   final SalvarVisita? _salvar;
 
+  TipoImovel? tipo;
   ResultadoVisita? resultado;
   Achados achados;
   bool saving = false;
@@ -27,6 +29,13 @@ class LotVisitViewModel extends SceneViewModel {
   bool get readOnly => _salvar == null;
 
   bool get visitado => resultado == ResultadoVisita.visitado;
+
+  void escolherTipo(TipoImovel t) {
+    if (saving || readOnly) return;
+    tipo = t;
+    error = null;
+    notifyListeners();
+  }
 
   void escolher(ResultadoVisita r) {
     if (saving || readOnly) return;
@@ -53,9 +62,12 @@ class LotVisitViewModel extends SceneViewModel {
   /// Valida e envia. Em recusa os números vão zerados.
   Future<void> salvar() async {
     if (saving || readOnly) return;
+    final t = tipo;
     final r = resultado;
-    if (r == null) {
-      error = 'Escolha o resultado da visita.';
+    if (t == null || r == null) {
+      error = t == null
+          ? 'Escolha o tipo de imóvel.'
+          : 'Escolha o resultado da visita.';
       notifyListeners();
       return;
     }
@@ -64,7 +76,7 @@ class LotVisitViewModel extends SceneViewModel {
     notifyListeners();
 
     final falha = await _salvar!(
-        r, r == ResultadoVisita.visitado ? achados : const Achados());
+        t, r, r == ResultadoVisita.visitado ? achados : const Achados());
     saving = false;
     saved = falha == null;
     error = falha;

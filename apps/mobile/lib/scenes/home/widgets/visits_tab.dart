@@ -7,9 +7,17 @@ import '../../shared/quadra_widgets.dart';
 
 /// Lista dos lotes trabalhados, com filtro por situação.
 class VisitsTab extends StatefulWidget {
-  const VisitsTab({super.key, required this.quadra, required this.onOpenLote});
+  const VisitsTab({
+    super.key,
+    required this.quadra,
+    required this.agenteId,
+    required this.onOpenLote,
+  });
 
   final Quadra quadra;
+
+  /// Só as visitas deste agente.
+  final int agenteId;
   final ValueChanged<Lote> onOpenLote;
 
   @override
@@ -22,7 +30,7 @@ class _VisitsTabState extends State<VisitsTab> {
   @override
   Widget build(BuildContext context) {
     final q = widget.quadra;
-    final all = lotesTrabalhados(q);
+    final all = lotesDoAgente(q, widget.agenteId);
     final shown =
         _filter == null ? all : all.where((l) => l.status == _filter).toList();
     return ListView(

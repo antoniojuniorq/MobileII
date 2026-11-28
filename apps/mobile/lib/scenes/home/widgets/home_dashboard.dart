@@ -34,7 +34,9 @@ class HomeDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final agent = vm.agent!;
     final q = vm.quadra!;
-    final recentes = lotesTrabalhados(q).take(4).toList();
+    // progresso é da quadra (equipe); achados e últimas visitas são do agente
+    final meus = lotesDoAgente(q, agent.id);
+    final recentes = meus.take(4).toList();
 
     return RefreshIndicator(
       onRefresh: () => vm.load(silent: true),
@@ -63,11 +65,11 @@ class HomeDashboard extends StatelessWidget {
               icon: Icons.view_in_ar_outlined,
               onPressed: onOpenMap),
           const SizedBox(height: AceSpacing.x5),
-          Text('Encontrado hoje', style: context.text.titleMedium),
+          Text('Você encontrou hoje', style: context.text.titleMedium),
           const SizedBox(height: AceSpacing.x3),
-          AchadosRow(achados: q.achados),
+          AchadosRow(achados: achadosDe(meus)),
           AceSectionHeader(
-              title: 'Últimas visitas',
+              title: 'Suas últimas visitas',
               actionLabel: 'Ver todas',
               onAction: onSeeAll),
           if (recentes.isEmpty)

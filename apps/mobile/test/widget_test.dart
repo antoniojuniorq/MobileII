@@ -54,6 +54,8 @@ Map<String, dynamic> _visita(String resultado, {int larvas = 0}) => {
       'resultado': resultado,
       'horario': '08:00',
       'agente': 'Antonio Junior',
+      'agente_id': 1,
+      'tipo_imovel': 'casa',
       'criadouros': 0,
       'larvas': larvas,
       'animais': 0,
@@ -126,6 +128,19 @@ class FakeBackend {
       }, 401);
     }
     if (path == '/me') return _json(user ?? _agent);
+    if (path == '/equipe') {
+      return _json([
+        _agent,
+        {
+          'id': 3,
+          'nome': 'Carla Souza',
+          'matricula': '234567',
+          'municipio': 'Palmas - TO',
+          'area': 'Área 07',
+          'perfil': 'agente',
+        },
+      ]);
+    }
     if (path == '/quadras') return _json([_resumo()]);
     if (path == '/quadras/1106') {
       return _json({
@@ -248,7 +263,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await storage.readQuadra(), '1106');
-    expect(find.text('Últimas visitas'), findsOneWidget);
+    expect(find.text('Suas últimas visitas'), findsOneWidget);
     expect(find.text('2 lotes esperam visita hoje.'), findsOneWidget);
   });
 
@@ -275,13 +290,45 @@ void main() {
     await _login(tester, '654321', 'sup123', supervisor: true);
 
     expect(await storage.readPerfil(), 'supervisor');
-    expect(find.text('Andamento de hoje'), findsOneWidget);
-    expect(find.text('Visitas registradas (2)'), findsOneWidget);
+    expect(find.text('Panorama de hoje'), findsOneWidget);
+    expect(
+        find.text('1 de 2 agentes em campo · Quadra 1106 Sul'), findsOneWidget);
+    expect(find.text('Equipe em campo'), findsOneWidget);
+    expect(find.text('Sem visitas hoje'), findsOneWidget); // Carla
+  });
+
+  testWidgets('supervisor escolhe um agente e vê o dia dele', (tester) async {
+    await _pumpApp(tester,
+        backend: FakeBackend(),
+        storage: InMemoryAuthStorage('abc123', 'supervisor'));
+
+    // campo "Agente de campo": Antonio é a primeira opção de agente
+    await tester.tap(find.text('Todos os agentes'));
+    await tester.pumpAndSettle();
+    final opcoes = tester
+        .widgetList<Text>(find.descendant(
+            of: find.byType(DropdownMenuItem<int>),
+            matching: find.byType(Text)))
+        .map((t) => t.data)
+        .toList();
+    expect(opcoes.where((t) => t!.contains(' ')).first, 'Todos os agentes');
+    expect(opcoes, containsAllInOrder(['Antonio Junior', 'Carla Souza']));
+    await tester.tap(find.text('Antonio Junior').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dia de Antonio'), findsOneWidget);
+    expect(find.text('Visitas de Antonio (2)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+        find.text('Voltar ao panorama da equipe'), 300);
+    await tester.tap(find.text('Voltar ao panorama da equipe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Panorama de hoje'), findsOneWidget);
   });
 
   testWidgets('com sessão e quadra salvas abre direto na Home', (tester) async {
     await _pumpApp(tester, backend: FakeBackend(), storage: _agentSession());
-    expect(find.text('Últimas visitas'), findsOneWidget);
+    expect(find.text('Suas últimas visitas'), findsOneWidget);
     expect(find.byType(FilledButton), findsWidgets);
     expect(find.text('Entrar como agente'), findsNothing);
   });
@@ -313,6 +360,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Resultado da visita'), findsOneWidget);
 
+    // o tipo vem preenchido da visita anterior (Casa); troca para Comercial
+    await tester.tap(find.text('Comercial'));
+    await tester.pump();
     await tester.tap(find.text('Visitado').last);
     await tester.pumpAndSettle();
     expect(find.text('Criadouros encontrados'), findsOneWidget);
@@ -328,6 +378,7 @@ void main() {
 
     expect(backend.lastVisitBody, {
       'resultado': 'visitado',
+      'tipo_imovel': 'comercial',
       'criadouros': 0,
       'larvas': 2,
       'animais': 0,
@@ -337,7 +388,8 @@ void main() {
     expect(find.text('Resultado da visita'), findsNothing);
   });
 
-  testWidgets('salvar sem escolher o resultado pede a escolha', (tester) async {
+  testWidgets('salvar sem tipo de imóvel ou resultado pede a escolha',
+      (tester) async {
     final backend = FakeBackend();
     await _pumpApp(tester, backend: backend, storage: _agentSession());
     await tester.tap(find.text('Mapa'));
@@ -348,6 +400,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Resultado da visita'), findsOneWidget);
     expect(find.text('Lote 4'), findsOneWidget);
+    expect(find.text('Tipo de imóvel'), findsOneWidget);
+    await tester.tap(find.text('Salvar visita'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escolha o tipo de imóvel.'), findsOneWidget);
+    await tester.tap(find.text('Terreno baldio'));
+    await tester.pump();
     await tester.tap(find.text('Salvar visita'));
     await tester.pumpAndSettle();
     expect(find.text('Escolha o resultado da visita.'), findsOneWidget);

@@ -137,12 +137,20 @@ class AchadosRow extends StatelessWidget {
 
 /// Linha de um lote trabalhado: número na cor da situação, alameda e resumo.
 class LoteTile extends StatelessWidget {
-  const LoteTile(
-      {super.key, required this.quadra, required this.lote, this.onTap});
+  const LoteTile({
+    super.key,
+    required this.quadra,
+    required this.lote,
+    this.onTap,
+    this.mostrarAgente = false,
+  });
 
   final Quadra quadra;
   final Lote lote;
   final VoidCallback? onTap;
+
+  /// Começa o resumo com o primeiro nome de quem visitou (visão da equipe).
+  final bool mostrarAgente;
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +182,11 @@ class LoteTile extends StatelessWidget {
                     style: context.text.titleSmall),
                 const SizedBox(height: 2),
                 Text(
-                  v == null ? 'A visitar' : visitaResumo(v),
+                  v == null
+                      ? 'A visitar'
+                      : mostrarAgente
+                          ? '${v.agente.split(' ').first} · ${visitaResumo(v)}'
+                          : visitaResumo(v),
                   style: context.text.bodySmall
                       ?.copyWith(color: context.ace.textMuted),
                 ),
