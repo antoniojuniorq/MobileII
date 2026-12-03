@@ -259,8 +259,6 @@ class _SupervisorSceneState extends State<SupervisorScene> {
   List<Widget> _panorama(Quadra q) {
     final equipe = _vm.resumoEquipe;
     final recentes = lotesTrabalhados(q).take(8).toList();
-    final visitas = equipe.fold(0, (s, r) => s + r.total);
-    final recusas = equipe.fold(0, (s, r) => s + r.semAcesso);
     return [
       QuadraProgressCard(quadra: q),
       AceSectionHeader(title: 'Equipe em campo'),
