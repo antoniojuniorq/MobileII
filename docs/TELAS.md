@@ -2,19 +2,27 @@
 
 ## Tema do app
 
-**v3 "Frost and slate"** (escolhida pela Taste Skill para serviços de saúde): fundo gelo, tinta
-ardósia e petróleo como cor de ação; Schibsted Grotesk em todo o texto. Vermelho, verde e cinza
-ficam só para a situação dos lotes. O app é usado a pé, sob sol forte, muitas vezes com uma mão só.
+**v4, regra 60/30/10:** **azul-indigo clínico (60%)** nos cabeçalhos das telas, botões, botão
+central da barra e seleção; **off-white quente (30%)** no fundo e nas superfícies; **âmbar de
+vigilância (10%)** só em destaques (ponto do item ativo, barra de progresso do dia, avisos).
+Schibsted Grotesk em todo o texto. Vermelho, verde e cinza ficam só para a situação dos lotes.
 
 | Token | Valor | Uso |
 |---|---|---|
-| Petróleo 600 | `#0D7480` | Cor de ação, botões, foco |
-| Petróleo 700 / 50 | `#0A5C66` / `#E3F1F2` | Topo do login, textos sobre contêiner / contêineres |
-| Âmbar | `#F2A93B` | Atenção pontual |
-| Ardósia | `#1F3038` | Texto |
-| Gelo | `#F7F9FA` | Fundo das telas |
+| Indigo 600 | `#3446B0` | Cor de ação, cabeçalhos, botões, foco |
+| Indigo 700 / 50 | `#283893` / `#EEF0FA` | Texto sobre contêiner / contêineres |
+| Âmbar vigilância | `#F2A516` | Destaque pontual (10%) |
+| Off-white quente | `#FAF7F2` | Fundo das telas (30%) |
+| Tinta | `#1B2040` | Texto |
 | Lote | `#D5432F` / `#239A5E` / `#8E989E` | A visitar / visitado / recusa ou ausente |
-| Tipografia | Schibsted Grotesk | 12 estilos; mínimo 12 sp |
+| Tipografia | Schibsted Grotesk | 12 estilos; títulos em negrito; mínimo 12 sp |
+
+**Login** no modelo "Login Version 1" (Figma): tela clara, marca pequena no topo, título grande
+à esquerda, trilho Agente/Supervisor, campos com rótulo em cima, "Esqueceu a senha?" à direita
+e botão cheio. **Barra inferior** no modelo "Bottom Navbar" (Figma, nó 1-129): barra clara com
+cantos arredondados, item ativo em indigo com ponto âmbar e botão central elevado (Mapa 3D).
+Agente: Início · Visitas · (Mapa) · Quadra · Perfil. Supervisor: Painel · Quadra · (Mapa) ·
+Equipe · Perfil.
 
 Regras: alvos de toque ≥ 52 dp · bordas em vez de sombras · status sempre com cor + ícone + texto ·
 contraste AA (4.5:1) testado nos temas claro e escuro.

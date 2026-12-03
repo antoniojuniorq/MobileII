@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../navigation.dart';
 import '../home/widgets/profile_tab.dart';
+import '../shared/conjuntos_tab.dart';
 import '../shared/lot_presenters.dart';
 import '../shared/lot_visit_sheet.dart';
 import '../shared/quadra_map_view.dart';
@@ -25,6 +26,7 @@ class _SupervisorSceneState extends State<SupervisorScene> {
   late final _vm = SupervisorViewModel(
       widget.core.agent, widget.core.quadras, widget.core.auth);
   int _tab = 0;
+  String? _mapFocus;
   bool _leaving = false;
   String? _selectedLote;
 
@@ -84,7 +86,7 @@ class _SupervisorSceneState extends State<SupervisorScene> {
         break;
     }
     final q = _vm.quadra;
-    if (_tab == 2) return ProfileTab(agent: _vm.me!, onLogout: _leave);
+    if (_tab == 4) return ProfileTab(agent: _vm.me!, onLogout: _leave);
     if (q == null) {
       return const Center(
         child: AceEmptyState(
@@ -95,7 +97,14 @@ class _SupervisorSceneState extends State<SupervisorScene> {
       );
     }
     if (_tab == 1) {
+      return ConjuntosTab(
+          quadra: q, onOpenConjunto: (c) => _go(2, focus: c.id));
+    }
+    if (_tab == 3) return _equipe(q);
+    if (_tab == 2) {
       return QuadraMapView(
+        key: ValueKey(_mapFocus),
+        initialGroupId: _mapFocus,
         quadra: q,
         selectedLoteId: _selectedLote,
         onLoteTap: _openLote,
@@ -105,52 +114,144 @@ class _SupervisorSceneState extends State<SupervisorScene> {
     return _overview(q);
   }
 
+  void _go(int tab, {String? focus}) {
+    setState(() {
+      _tab = tab;
+      _mapFocus = focus;
+    });
+    if (tab != 4) _vm.load(silent: true);
+  }
+
+  /// Números grandes em branco dentro do cabeçalho indigo.
+  Widget _headerStats(List<(String, String)> itens) {
+    final onBrand = context.colors.onPrimary;
+    return Row(
+      children: [
+        for (var i = 0; i < itens.length; i++) ...[
+          if (i > 0)
+            Container(
+              width: 1,
+              height: 40,
+              margin: const EdgeInsets.symmetric(horizontal: AceSpacing.x3),
+              color: onBrand.withValues(alpha: 0.2),
+            ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(itens[i].$1,
+                    style:
+                        context.text.headlineMedium?.copyWith(color: onBrand)),
+                Text(itens[i].$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall
+                        ?.copyWith(color: onBrand.withValues(alpha: 0.82))),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _overview(Quadra q) {
     final sel = _vm.selecionado;
+    final equipe = _vm.resumoEquipe;
+    final stats = sel == null
+        ? [
+            ('${_vm.emCampo}', 'Em campo'),
+            ('${equipe.fold(0, (s, r) => s + r.total)}', 'Visitas hoje'),
+            ('${equipe.fold(0, (s, r) => s + r.semAcesso)}', 'Recusa/ausente'),
+          ]
+        : [
+            ('${sel.total}', 'Visitas'),
+            ('${sel.visitados}', 'Visitados'),
+            ('${sel.semAcesso}', 'Recusa/ausente'),
+          ];
     return RefreshIndicator(
       onRefresh: () => _vm.load(silent: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-            AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
+        padding: EdgeInsets.zero,
         children: [
-          Text(
-              sel == null
-                  ? 'Panorama de hoje'
-                  : 'Dia de ${sel.agente.primeiroNome}',
-              style: context.text.headlineSmall),
-          const SizedBox(height: AceSpacing.x1),
-          Text(
-            sel == null
-                ? '${_vm.emCampo} de ${_vm.equipe.length} agentes em campo · ${q.nome}'
-                : 'Matrícula ${sel.agente.matricula} · ${q.nome}',
-            style:
-                context.text.bodyMedium?.copyWith(color: context.ace.textMuted),
+          AcePageHeader(
+            eyebrow: q.nome,
+            title: sel == null
+                ? 'Panorama de hoje'
+                : 'Dia de ${sel.agente.primeiroNome}',
+            subtitle: sel == null
+                ? '${_vm.emCampo} de ${_vm.equipe.length} agentes em campo'
+                : 'Matrícula ${sel.agente.matricula}',
+            child: _headerStats(stats),
           ),
-          const SizedBox(height: AceSpacing.x4),
-          AceSelectField<int>(
-            label: 'Agente de campo',
-            icon: Icons.badge_outlined,
-            value: _vm.agenteId ?? 0,
-            onChanged: (id) => _vm.escolherAgente(id == 0 ? null : id),
-            options: [
-              const AceSelectOption(
-                  value: 0,
-                  label: 'Todos os agentes',
-                  icon: Icons.groups_outlined),
-              for (final r in _vm.resumoEquipe)
-                AceSelectOption(
-                  value: r.agente.id,
-                  label: r.agente.nome,
-                  detail: r.total == 1 ? '1 visita' : '${r.total} visitas',
-                  icon: Icons.person_outline,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AceSelectField<int>(
+                  label: 'Agente de campo',
+                  icon: Icons.badge_outlined,
+                  value: _vm.agenteId ?? 0,
+                  onChanged: (id) => _vm.escolherAgente(id == 0 ? null : id),
+                  options: [
+                    const AceSelectOption(
+                        value: 0,
+                        label: 'Todos os agentes',
+                        icon: Icons.groups_outlined),
+                    for (final r in equipe)
+                      AceSelectOption(
+                        value: r.agente.id,
+                        label: r.agente.nome,
+                        detail:
+                            r.total == 1 ? '1 visita' : '${r.total} visitas',
+                        icon: Icons.person_outline,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AceSpacing.x5),
+                if (sel == null) ..._panorama(q) else ..._agente(q, sel),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Aba "Equipe": todos os agentes; tocar abre o dia do agente no Painel.
+  Widget _equipe(Quadra q) {
+    final equipe = _vm.resumoEquipe;
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        AcePageHeader(
+          eyebrow: q.nome,
+          title: 'Equipe',
+          subtitle: '${_vm.emCampo} de ${equipe.length} agentes em campo hoje',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
+          child: Column(
+            children: [
+              for (final r in equipe)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AceSpacing.x2),
+                  child: _AgenteTile(
+                    resumo: r,
+                    onTap: () {
+                      _vm.escolherAgente(r.agente.id);
+                      _go(0);
+                    },
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: AceSpacing.x5),
-          if (sel == null) ..._panorama(q) else ..._agente(q, sel),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -161,33 +262,6 @@ class _SupervisorSceneState extends State<SupervisorScene> {
     final visitas = equipe.fold(0, (s, r) => s + r.total);
     final recusas = equipe.fold(0, (s, r) => s + r.semAcesso);
     return [
-      IntrinsicHeight(
-          child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: AceStatCard(
-                value: '${_vm.emCampo}',
-                label: 'Em campo',
-                icon: Icons.directions_walk),
-          ),
-          const SizedBox(width: AceSpacing.x2),
-          Expanded(
-            child: AceStatCard(
-                value: '$visitas',
-                label: 'Visitas hoje',
-                icon: Icons.fact_check_outlined),
-          ),
-          const SizedBox(width: AceSpacing.x2),
-          Expanded(
-            child: AceStatCard(
-                value: '$recusas',
-                label: 'Recusa / ausente',
-                icon: Icons.do_not_disturb_on_outlined),
-          ),
-        ],
-      )),
-      const SizedBox(height: AceSpacing.x3),
       QuadraProgressCard(quadra: q),
       AceSectionHeader(title: 'Equipe em campo'),
       for (final r in equipe)
@@ -203,7 +277,7 @@ class _SupervisorSceneState extends State<SupervisorScene> {
       AceSectionHeader(
         title: 'Últimas visitas',
         actionLabel: 'Ver no mapa',
-        onAction: () => setState(() => _tab = 1),
+        onAction: () => _go(2),
       ),
       if (recentes.isEmpty)
         const AceCard(
@@ -254,33 +328,6 @@ class _SupervisorSceneState extends State<SupervisorScene> {
         ),
       ),
       const SizedBox(height: AceSpacing.x3),
-      IntrinsicHeight(
-          child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: AceStatCard(
-                value: '${r.total}',
-                label: 'Visitas',
-                icon: Icons.fact_check_outlined),
-          ),
-          const SizedBox(width: AceSpacing.x2),
-          Expanded(
-            child: AceStatCard(
-                value: '${r.visitados}',
-                label: 'Visitados',
-                icon: Icons.check_circle_outline),
-          ),
-          const SizedBox(width: AceSpacing.x2),
-          Expanded(
-            child: AceStatCard(
-                value: '${r.semAcesso}',
-                label: 'Recusa / ausente',
-                icon: Icons.do_not_disturb_on_outlined),
-          ),
-        ],
-      )),
-      const SizedBox(height: AceSpacing.x5),
       Text('Encontrado por ${r.agente.primeiroNome}',
           style: context.text.titleMedium),
       const SizedBox(height: AceSpacing.x3),
@@ -314,37 +361,33 @@ class _SupervisorSceneState extends State<SupervisorScene> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: ListenableBuilder(
-          listenable: _vm,
-          builder: (context, _) => Text(
-            _vm.quadra == null
-                ? 'Supervisão'
-                : 'Supervisão · ${_vm.quadra!.nome}',
-          ),
-        ),
-      ),
       body:
           ListenableBuilder(listenable: _vm, builder: (context, _) => _body()),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) {
-          setState(() => _tab = i);
-          if (i != 2) _vm.load(silent: true);
-        },
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights),
+      bottomNavigationBar: AceBottomNav(
+        currentIndex: _tab,
+        onTap: (i) => _go(i),
+        left: const [
+          AceNavItem(
+              icon: Icons.insights_outlined,
+              activeIcon: Icons.insights,
               label: 'Painel'),
-          NavigationDestination(
-            icon: Icon(Icons.view_in_ar_outlined),
-            selectedIcon: Icon(Icons.view_in_ar),
-            label: 'Mapa',
-          ),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
+          AceNavItem(
+              icon: Icons.grid_view_outlined,
+              activeIcon: Icons.grid_view_rounded,
+              label: 'Quadra'),
+        ],
+        center: const AceNavItem(
+            icon: Icons.view_in_ar_outlined,
+            activeIcon: Icons.view_in_ar,
+            label: 'Mapa'),
+        right: const [
+          AceNavItem(
+              icon: Icons.groups_outlined,
+              activeIcon: Icons.groups,
+              label: 'Equipe'),
+          AceNavItem(
+              icon: Icons.person_outline,
+              activeIcon: Icons.person,
               label: 'Perfil'),
         ],
       ),

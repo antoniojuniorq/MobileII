@@ -24,3 +24,6 @@ export 'src/components/ace_iso_map.dart';
 export 'src/components/ace_lot_legend.dart';
 export 'src/components/ace_option_chips.dart';
 export 'src/components/ace_select_field.dart';
+export 'src/components/ace_bottom_nav.dart';
+export 'src/components/ace_page_header.dart';
+export 'src/components/ace_segmented.dart';

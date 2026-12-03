@@ -22,59 +22,84 @@ class ProfileTab extends StatelessWidget {
     final muted =
         context.text.bodyMedium?.copyWith(color: context.ace.textMuted);
     final supervisor = agent.perfil == Perfil.supervisor;
+    final iniciais = agent.nome
+        .split(' ')
+        .where((p) => p.isNotEmpty)
+        .map((p) => p[0])
+        .take(2)
+        .join()
+        .toUpperCase();
     return ListView(
-      padding: const EdgeInsets.all(AceSpacing.page),
+      padding: EdgeInsets.zero,
       children: [
-        AceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: context.colors.primaryContainer,
-                child: Icon(
-                  supervisor ? Icons.insights_outlined : Icons.directions_walk,
-                  size: 30,
-                  color: context.colors.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(height: AceSpacing.x3),
-              Text(agent.nome, style: context.text.titleLarge),
-              const SizedBox(height: AceSpacing.x1),
-              Text(supervisor ? 'Supervisor' : 'Agente de campo', style: muted),
-              Text('Matrícula ${agent.matricula}', style: muted),
-              Text(agent.municipio, style: muted),
-            ],
+        AcePageHeader(
+          eyebrow: supervisor ? 'Supervisor' : 'Agente de campo',
+          title: agent.nome,
+          subtitle: 'Matrícula ${agent.matricula} · ${agent.municipio}',
+          trailing: CircleAvatar(
+            radius: 26,
+            backgroundColor: context.colors.secondary,
+            child: Text(iniciais,
+                style: context.text.titleMedium
+                    ?.copyWith(color: context.colors.onSecondary)),
           ),
         ),
-        if (quadraNome != null) ...[
-          const SizedBox(height: AceSpacing.x3),
-          AceCard(
-            onTap: onChangeQuadra,
-            child: Row(
-              children: [
-                Icon(Icons.grid_view_rounded, color: context.colors.primary),
-                const SizedBox(width: AceSpacing.x3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AceCard(
+                child: Row(
+                  children: [
+                    Icon(Icons.map_outlined, color: context.colors.primary),
+                    const SizedBox(width: AceSpacing.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Área', style: muted),
+                          Text(agent.area, style: context.text.titleMedium),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (quadraNome != null) ...[
+                const SizedBox(height: AceSpacing.x3),
+                AceCard(
+                  onTap: onChangeQuadra,
+                  child: Row(
                     children: [
-                      Text('Quadra de atuação', style: muted),
-                      Text(quadraNome!, style: context.text.titleMedium),
+                      Icon(Icons.grid_view_rounded,
+                          color: context.colors.primary),
+                      const SizedBox(width: AceSpacing.x3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Quadra de atuação', style: muted),
+                            Text(quadraNome!, style: context.text.titleMedium),
+                          ],
+                        ),
+                      ),
+                      if (onChangeQuadra != null)
+                        const Icon(Icons.chevron_right),
                     ],
                   ),
                 ),
-                if (onChangeQuadra != null) const Icon(Icons.chevron_right),
               ],
-            ),
+              const SizedBox(height: AceSpacing.x5),
+              AceButton(
+                label: 'Sair da conta',
+                icon: Icons.logout,
+                variant: AceButtonVariant.secondary,
+                onPressed: onLogout,
+              ),
+            ],
           ),
-        ],
-        const SizedBox(height: AceSpacing.x5),
-        AceButton(
-          label: 'Sair da conta',
-          icon: Icons.logout,
-          variant: AceButtonVariant.secondary,
-          onPressed: onLogout,
         ),
       ],
     );

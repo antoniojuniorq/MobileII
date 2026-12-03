@@ -258,7 +258,7 @@ void main() {
     await _login(tester, '123456', 'ace123');
 
     expect(await storage.readAuthCode(), 'abc123');
-    expect(find.text('Em qual quadra você trabalha hoje?'), findsOneWidget);
+    expect(find.text('Escolha sua quadra'), findsOneWidget);
     await tester.tap(find.text('Abrir mapa da quadra'));
     await tester.pumpAndSettle();
 
@@ -292,7 +292,7 @@ void main() {
     expect(await storage.readPerfil(), 'supervisor');
     expect(find.text('Panorama de hoje'), findsOneWidget);
     expect(
-        find.text('1 de 2 agentes em campo · Quadra 1106 Sul'), findsOneWidget);
+        find.text('1 de 2 agentes em campo'), findsOneWidget);
     expect(find.text('Equipe em campo'), findsOneWidget);
     expect(find.text('Sem visitas hoje'), findsOneWidget); // Carla
   });
@@ -344,7 +344,7 @@ void main() {
 
   testWidgets('aba Mapa mostra o mapa 3D e a legenda', (tester) async {
     await _pumpApp(tester, backend: FakeBackend(), storage: _agentSession());
-    await tester.tap(find.text('Mapa'));
+    await tester.tap(find.byTooltip('Mapa'));
     await tester.pumpAndSettle();
     expect(find.byType(AceIsoMap), findsOneWidget);
     expect(find.text('2 a visitar'), findsOneWidget);
@@ -392,7 +392,7 @@ void main() {
       (tester) async {
     final backend = FakeBackend();
     await _pumpApp(tester, backend: backend, storage: _agentSession());
-    await tester.tap(find.text('Mapa'));
+    await tester.tap(find.byTooltip('Mapa'));
     await tester.pumpAndSettle();
     // mapa pequeno (2 × 4 lotes): o toque cai direto na casa do lote 4 (pendente)
     final map = tester.getRect(find.byType(AceIsoMap));

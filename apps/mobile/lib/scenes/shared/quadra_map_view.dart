@@ -14,6 +14,7 @@ class QuadraMapView extends StatefulWidget {
     required this.quadra,
     required this.onLoteTap,
     this.selectedLoteId,
+    this.initialGroupId,
     this.hint =
         'Toque num conjunto para aproximar e num lote para registrar a visita.',
   });
@@ -21,6 +22,9 @@ class QuadraMapView extends StatefulWidget {
   final Quadra quadra;
   final ValueChanged<Lote> onLoteTap;
   final String? selectedLoteId;
+
+  /// Abre o mapa já aproximado neste conjunto (ex.: vindo da aba Quadra).
+  final String? initialGroupId;
   final String hint;
 
   @override
@@ -32,6 +36,18 @@ class _QuadraMapViewState extends State<QuadraMapView> {
   AceIsoGroup? _focused;
 
   @override
+  void initState() {
+    super.initState();
+    final id = widget.initialGroupId;
+    if (id != null) {
+      // espera o mapa medir a tela antes de aproximar
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _map.focusGroup(id);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _map.dispose();
     super.dispose();
@@ -40,16 +56,7 @@ class _QuadraMapViewState extends State<QuadraMapView> {
   @override
   Widget build(BuildContext context) {
     final q = widget.quadra;
-    // atalhos: QI 01…47 primeiro, depois QC e a faixa comercial
-    int rank(String nome) => nome.startsWith('QI')
-        ? 0
-        : nome.startsWith('QC')
-            ? 1
-            : 2;
-    final conjuntos = [...q.conjuntos]..sort((a, b) =>
-        rank(a.nome) != rank(b.nome)
-            ? rank(a.nome) - rank(b.nome)
-            : a.nome.compareTo(b.nome));
+    final conjuntos = conjuntosOrdenados(q);
     final order = {
       for (var i = 0; i < conjuntos.length; i++) conjuntos[i].id: i
     };
@@ -63,33 +70,20 @@ class _QuadraMapViewState extends State<QuadraMapView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AceSpacing.page, AceSpacing.x3, AceSpacing.page, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      focusedConjunto?.titulo ??
-                          '${q.nome} · ${q.resumo.totalLotes} lotes',
-                      style: context.text.titleMedium,
-                    ),
-                  ),
-                  if (_focused != null)
-                    TextButton.icon(
-                      onPressed: _map.showAll,
-                      icon: const Icon(Icons.zoom_out_map, size: 20),
-                      label: const Text('Quadra inteira'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AceSpacing.x2),
-              AceLotLegend(counts: lotCountsOf(lotsForLegend)),
-            ],
-          ),
+        AcePageHeader(
+          eyebrow: focusedConjunto == null ? q.nome : q.nome,
+          title: focusedConjunto?.titulo ?? 'Mapa da quadra',
+          subtitle: focusedConjunto == null
+              ? '${q.resumo.totalLotes} lotes · planta da Prefeitura'
+              : '${focusedConjunto.lotes.length} lotes neste conjunto',
+          trailing: _focused == null
+              ? null
+              : IconButton(
+                  tooltip: 'Ver a quadra inteira',
+                  onPressed: _map.showAll,
+                  icon: const Icon(Icons.zoom_out_map),
+                ),
+          child: AceLotLegend(counts: lotCountsOf(lotsForLegend)),
         ),
         Expanded(
           child: Stack(

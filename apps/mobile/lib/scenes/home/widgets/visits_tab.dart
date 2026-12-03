@@ -33,40 +33,53 @@ class _VisitsTabState extends State<VisitsTab> {
     final all = lotesDoAgente(q, widget.agenteId);
     final shown =
         _filter == null ? all : all.where((l) => l.status == _filter).toList();
+    int n(LoteStatus st) => all.where((l) => l.status == st).length;
     return ListView(
-      padding: const EdgeInsets.all(AceSpacing.page),
+      padding: EdgeInsets.zero,
       children: [
-        Wrap(
-          spacing: AceSpacing.x2,
-          children: [
-            ChoiceChip(
-              label: Text('Todas (${all.length})'),
-              selected: _filter == null,
-              onSelected: (_) => setState(() => _filter = null),
-            ),
-            for (final s in [LoteStatus.visitado, LoteStatus.semAcesso])
-              ChoiceChip(
-                label: Text(
-                    '${aceLotStatusOf(s).label} (${all.where((l) => l.status == s).length})'),
-                selected: _filter == s,
-                onSelected: (_) => setState(() => _filter = s),
-              ),
-          ],
+        AcePageHeader(
+          eyebrow: q.nome,
+          title: 'Suas visitas',
+          subtitle: all.isEmpty
+              ? 'Nenhuma visita registrada hoje.'
+              : '${all.length} lotes trabalhados hoje',
+          child: AceSegmented<LoteStatus?>(
+            value: _filter,
+            onChanged: (v) => setState(() => _filter = v),
+            segments: [
+              AceSegment(value: null, label: 'Todas (${all.length})'),
+              AceSegment(
+                  value: LoteStatus.visitado,
+                  label: 'Visitados (${n(LoteStatus.visitado)})'),
+              AceSegment(
+                  value: LoteStatus.semAcesso,
+                  label: 'Recusa (${n(LoteStatus.semAcesso)})'),
+            ],
+          ),
         ),
-        const SizedBox(height: AceSpacing.x4),
-        if (shown.isEmpty)
-          const AceEmptyState(
-            icon: Icons.fact_check_outlined,
-            title: 'Nada por aqui',
-            message: 'As visitas registradas no mapa aparecem nesta lista.',
-          )
-        else
-          for (final l in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AceSpacing.x2),
-              child: LoteTile(
-                  quadra: q, lote: l, onTap: () => widget.onOpenLote(l)),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AceSpacing.page, AceSpacing.x4, AceSpacing.page, AceSpacing.x6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (shown.isEmpty)
+                const AceEmptyState(
+                  icon: Icons.fact_check_outlined,
+                  title: 'Nada por aqui',
+                  message:
+                      'As visitas registradas no mapa aparecem nesta lista.',
+                )
+              else
+                for (final l in shown)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AceSpacing.x2),
+                    child: LoteTile(
+                        quadra: q, lote: l, onTap: () => widget.onOpenLote(l)),
+                  ),
+            ],
+          ),
+        ),
       ],
     );
   }

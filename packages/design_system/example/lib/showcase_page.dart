@@ -51,12 +51,12 @@ class _ShowcasePageState extends State<ShowcasePage> {
 
           const AceSectionHeader(title: 'Cores da marca'),
           const Wrap(spacing: AceSpacing.x2, runSpacing: AceSpacing.x2, children: [
-            _Swatch('Petróleo 600', AceColors.teal600, Colors.white),
-            _Swatch('Petróleo 700', AceColors.teal700, Colors.white),
-            _Swatch('Petróleo 50', AceColors.teal50, AceColors.teal700),
-            _Swatch('Âmbar sol', AceColors.amber500, AceColors.amber900),
+            _Swatch('Indigo 600', AceColors.indigo600, Colors.white),
+            _Swatch('Indigo 700', AceColors.indigo700, Colors.white),
+            _Swatch('Indigo 50', AceColors.indigo50, AceColors.indigo700),
+            _Swatch('Âmbar vigilância', AceColors.amber500, AceColors.amber900),
             _Swatch('Tinta', AceColors.ink900, Colors.white),
-            _Swatch('Gelo', AceColors.frost50, AceColors.ink900),
+            _Swatch('Off-white quente', AceColors.warm50, AceColors.ink900),
           ]),
 
           const AceSectionHeader(title: 'Tipografia'),

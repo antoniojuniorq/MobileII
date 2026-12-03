@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Tipografia (v3): Schibsted Grotesk em tudo, escolhida pela Taste Skill
+/// Tipografia (v4): Schibsted Grotesk em tudo, escolhida pela Taste Skill
 /// ("sólida, confiável"). Uma família só deixa a tela calma; a hierarquia vem
 /// de tamanho e peso. Mínimo de 12 sp; textos de ação a partir de 15 sp.
 abstract final class AceTypography {
@@ -20,9 +20,9 @@ abstract final class AceTypography {
             );
 
   static TextTheme get textTheme => TextTheme(
-        displaySmall: _s(34, FontWeight.w600, 1.1, -0.8),
-        headlineMedium: _s(28, FontWeight.w600, 1.15, -0.6),
-        headlineSmall: _s(22, FontWeight.w600, 1.2, -0.3),
+        displaySmall: _s(34, FontWeight.w700, 1.1, -0.8),
+        headlineMedium: _s(30, FontWeight.w700, 1.15, -0.7),
+        headlineSmall: _s(22, FontWeight.w700, 1.2, -0.3),
         titleLarge: _s(18, FontWeight.w600, 1.3, -0.1),
         titleMedium: _s(16, FontWeight.w600, 1.35),
         titleSmall: _s(14, FontWeight.w600, 1.35),

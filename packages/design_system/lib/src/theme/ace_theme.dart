@@ -18,7 +18,7 @@ class AceSemantic extends ThemeExtension<AceSemantic> {
 
   static const light = AceSemantic(
     line: AceColors.line,
-    surfaceMuted: AceColors.frost100,
+    surfaceMuted: AceColors.warm100,
     textMuted: AceColors.ink600,
   );
   static const dark = AceSemantic(
@@ -56,10 +56,10 @@ abstract final class AceTheme {
   static ThemeData get light => _build(
         const ColorScheme(
           brightness: Brightness.light,
-          primary: AceColors.teal600,
+          primary: AceColors.indigo600,
           onPrimary: AceColors.white,
-          primaryContainer: AceColors.teal50,
-          onPrimaryContainer: AceColors.teal700,
+          primaryContainer: AceColors.indigo50,
+          onPrimaryContainer: AceColors.indigo700,
           secondary: AceColors.amber500,
           onSecondary: AceColors.amber900,
           error: AceColors.red600,
@@ -69,16 +69,16 @@ abstract final class AceTheme {
           outline: AceColors.line,
         ),
         AceSemantic.light,
-        AceColors.frost50,
+        AceColors.warm50,
       );
 
   static ThemeData get dark => _build(
         const ColorScheme(
           brightness: Brightness.dark,
-          primary: AceColors.teal300,
-          onPrimary: AceColors.teal900,
-          primaryContainer: AceColors.teal700,
-          onPrimaryContainer: AceColors.teal50,
+          primary: AceColors.indigo300,
+          onPrimary: AceColors.indigo900,
+          primaryContainer: AceColors.indigo700,
+          onPrimaryContainer: AceColors.indigo50,
           secondary: AceColors.amber500,
           onSecondary: AceColors.amber900,
           error: AceColors.red300,

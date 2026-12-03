@@ -38,54 +38,104 @@ class HomeDashboard extends StatelessWidget {
     final meus = lotesDoAgente(q, agent.id);
     final recentes = meus.take(4).toList();
 
+    final r = q.resumo;
+    final feitos = r.visitados + r.semAcesso;
+    final onBrand = context.colors.onPrimary;
+
     return RefreshIndicator(
       onRefresh: () => vm.load(silent: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-            AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
+        padding: EdgeInsets.zero,
         children: [
-          Text('${_greeting()}, ${agent.primeiroNome}',
-              style: context.text.headlineSmall),
-          const SizedBox(height: AceSpacing.x1),
-          Text(
-            '${q.resumo.pendentes} lotes esperam visita hoje.',
-            style:
-                context.text.bodyMedium?.copyWith(color: context.ace.textMuted),
+          AcePageHeader(
+            eyebrow: q.nome,
+            title: '${_greeting()}, ${agent.primeiroNome}',
+            subtitle: '${r.pendentes} lotes esperam visita hoje.',
+            trailing: IconButton(
+              tooltip: 'Trocar quadra',
+              onPressed: onChangeQuadra,
+              icon: const Icon(Icons.swap_horiz),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('$feitos',
+                        style: context.text.displaySmall
+                            ?.copyWith(color: onBrand)),
+                    const SizedBox(width: AceSpacing.x2),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'de ${r.totalLotes} lotes trabalhados pela equipe',
+                          style: context.text.bodyMedium?.copyWith(
+                              color: onBrand.withValues(alpha: 0.85)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AceSpacing.x3),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AceRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: r.progresso,
+                    minHeight: 8,
+                    backgroundColor: onBrand.withValues(alpha: 0.18),
+                    valueColor:
+                        AlwaysStoppedAnimation(context.colors.secondary),
+                  ),
+                ),
+              ],
+            ),
           ),
-          if (vm.refreshError != null) ...[
-            const SizedBox(height: AceSpacing.x4),
-            AceInlineMessage(message: vm.refreshError!),
-          ],
-          const SizedBox(height: AceSpacing.x5),
-          QuadraProgressCard(quadra: q, onChange: onChangeQuadra),
-          const SizedBox(height: AceSpacing.x3),
-          AceButton(
-              label: 'Abrir mapa 3D da quadra',
-              icon: Icons.view_in_ar_outlined,
-              onPressed: onOpenMap),
-          const SizedBox(height: AceSpacing.x5),
-          Text('Você encontrou hoje', style: context.text.titleMedium),
-          const SizedBox(height: AceSpacing.x3),
-          AchadosRow(achados: achadosDe(meus)),
-          AceSectionHeader(
-              title: 'Suas últimas visitas',
-              actionLabel: 'Ver todas',
-              onAction: onSeeAll),
-          if (recentes.isEmpty)
-            const AceCard(
-              child: AceEmptyState(
-                icon: Icons.map_outlined,
-                title: 'Nenhuma visita ainda',
-                message: 'Toque num lote do mapa para registrar a primeira.',
-              ),
-            )
-          else
-            for (final l in recentes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AceSpacing.x2),
-                child: LoteTile(quadra: q, lote: l, onTap: () => onOpenLote(l)),
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AceSpacing.page, AceSpacing.x5, AceSpacing.page, AceSpacing.x6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (vm.refreshError != null) ...[
+                  AceInlineMessage(message: vm.refreshError!),
+                  const SizedBox(height: AceSpacing.x4),
+                ],
+                AceLotLegend(counts: lotCountsOf(q.lotes)),
+                const SizedBox(height: AceSpacing.x4),
+                AceButton(
+                    label: 'Abrir mapa 3D da quadra',
+                    icon: Icons.view_in_ar_outlined,
+                    onPressed: onOpenMap),
+                const SizedBox(height: AceSpacing.x5),
+                Text('Você encontrou hoje', style: context.text.titleMedium),
+                const SizedBox(height: AceSpacing.x3),
+                AchadosRow(achados: achadosDe(meus)),
+                AceSectionHeader(
+                    title: 'Suas últimas visitas',
+                    actionLabel: 'Ver todas',
+                    onAction: onSeeAll),
+                if (recentes.isEmpty)
+                  const AceCard(
+                    child: AceEmptyState(
+                      icon: Icons.map_outlined,
+                      title: 'Nenhuma visita ainda',
+                      message:
+                          'Toque num lote do mapa para registrar a primeira.',
+                    ),
+                  )
+                else
+                  for (final l in recentes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AceSpacing.x2),
+                      child: LoteTile(
+                          quadra: q, lote: l, onTap: () => onOpenLote(l)),
+                    ),
+              ],
+            ),
+          ),
         ],
       ),
     );

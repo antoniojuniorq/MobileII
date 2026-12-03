@@ -3,6 +3,7 @@ import 'package:ace_design_system/ace_design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../../navigation.dart';
+import '../shared/conjuntos_tab.dart';
 import '../shared/lot_visit_sheet.dart';
 import '../shared/quadra_map_view.dart';
 import 'home_view_model.dart';
@@ -29,6 +30,7 @@ class _HomeSceneState extends State<HomeScene> {
     authRepository: widget.core.auth,
   );
   int _tab = 0;
+  String? _mapFocus;
   bool _leaving = false;
   String? _selectedLote;
 
@@ -107,13 +109,22 @@ class _HomeSceneState extends State<HomeScene> {
       0 => HomeDashboard(
           vm: _vm,
           onOpenLote: _openLote,
-          onOpenMap: () => setState(() => _tab = 1),
-          onSeeAll: () => setState(() => _tab = 2),
+          onOpenMap: () => _go(2),
+          onSeeAll: () => _go(1),
           onChangeQuadra: () => goToQuadraPicker(context, widget.core),
         ),
-      1 => QuadraMapView(
-          quadra: q, selectedLoteId: _selectedLote, onLoteTap: _openLote),
-      2 => VisitsTab(quadra: q, agenteId: _vm.agent!.id, onOpenLote: _openLote),
+      1 => VisitsTab(quadra: q, agenteId: _vm.agent!.id, onOpenLote: _openLote),
+      2 => QuadraMapView(
+          key: ValueKey(_mapFocus),
+          quadra: q,
+          selectedLoteId: _selectedLote,
+          initialGroupId: _mapFocus,
+          onLoteTap: _openLote,
+        ),
+      3 => ConjuntosTab(
+          quadra: q,
+          onOpenConjunto: (c) => _go(2, focus: c.id),
+        ),
       _ => ProfileTab(
           agent: _vm.agent!,
           onLogout: _leave,
@@ -123,38 +134,42 @@ class _HomeSceneState extends State<HomeScene> {
     };
   }
 
+  /// Troca de aba; [focus] abre o mapa já aproximado num conjunto.
+  void _go(int tab, {String? focus}) => setState(() {
+        _tab = tab;
+        _mapFocus = focus;
+      });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: ListenableBuilder(
-          listenable: _vm,
-          builder: (context, _) => Text(_vm.quadra?.nome ?? 'ACE CONTROL'),
-        ),
-      ),
       body:
           ListenableBuilder(listenable: _vm, builder: (context, _) => _body()),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+      bottomNavigationBar: AceBottomNav(
+        currentIndex: _tab,
+        onTap: (i) => _go(i),
+        left: const [
+          AceNavItem(
+              icon: Icons.home_outlined,
+              activeIcon: Icons.home,
               label: 'Início'),
-          NavigationDestination(
-            icon: Icon(Icons.view_in_ar_outlined),
-            selectedIcon: Icon(Icons.view_in_ar),
-            label: 'Mapa',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.fact_check_outlined),
-            selectedIcon: Icon(Icons.fact_check),
-            label: 'Visitas',
-          ),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
+          AceNavItem(
+              icon: Icons.fact_check_outlined,
+              activeIcon: Icons.fact_check,
+              label: 'Visitas'),
+        ],
+        center: const AceNavItem(
+            icon: Icons.view_in_ar_outlined,
+            activeIcon: Icons.view_in_ar,
+            label: 'Mapa'),
+        right: const [
+          AceNavItem(
+              icon: Icons.grid_view_outlined,
+              activeIcon: Icons.grid_view_rounded,
+              label: 'Quadra'),
+          AceNavItem(
+              icon: Icons.person_outline,
+              activeIcon: Icons.person,
               label: 'Perfil'),
         ],
       ),

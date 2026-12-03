@@ -49,15 +49,6 @@ class _QuadraPickerSceneState extends State<QuadraPickerScene> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Quadra de atuação'),
-        actions: [
-          IconButton(
-              tooltip: 'Sair da conta',
-              onPressed: _logout,
-              icon: const Icon(Icons.logout)),
-        ],
-      ),
       body: ListenableBuilder(
         listenable: _vm,
         builder: (context, _) => switch (_vm.status) {
@@ -81,15 +72,41 @@ class _QuadraPickerSceneState extends State<QuadraPickerScene> {
 
   Widget _list(BuildContext context) {
     return SafeArea(
-      top: false,
       child: Column(
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(AceSpacing.page),
+              padding: const EdgeInsets.fromLTRB(
+                  AceSpacing.x5, AceSpacing.x5, AceSpacing.x5, AceSpacing.x5),
               children: [
-                Text('Em qual quadra você trabalha hoje?',
-                    style: context.text.headlineSmall),
+                // mesma abertura do login (Figma, versão 1): marca pequena
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: context.colors.primary,
+                        borderRadius: BorderRadius.circular(AceRadius.sm),
+                      ),
+                      child: Icon(Icons.health_and_safety,
+                          size: 18, color: context.colors.onPrimary),
+                    ),
+                    const SizedBox(width: AceSpacing.x2),
+                    Expanded(
+                      child: Text('ACE CONTROL',
+                          style: context.text.titleMedium?.copyWith(
+                              color: context.colors.primary,
+                              letterSpacing: 0.6)),
+                    ),
+                    IconButton(
+                        tooltip: 'Sair da conta',
+                        onPressed: _logout,
+                        icon: const Icon(Icons.logout)),
+                  ],
+                ),
+                const SizedBox(height: AceSpacing.x6),
+                Text('Escolha sua quadra', style: context.text.displaySmall),
                 const SizedBox(height: AceSpacing.x2),
                 Text(
                   'O mapa e as visitas do dia ficam nesta quadra. Dá para trocar depois no Perfil.',

@@ -64,76 +64,88 @@ class _LoginSceneState extends State<LoginScene> {
     _vm.submit(_matricula.text, _senha.text);
   }
 
+  void _esqueciSenha() => AceSnackbar.show(
+        context,
+        'Peça à supervisão para redefinir sua senha.',
+      );
+
+  /// Login no estilo da "Login Version 1" do Figma: tela clara, marca pequena
+  /// no topo, título grande à esquerda, campos com rótulo em cima, link de
+  /// senha à direita e um botão cheio de ponta a ponta.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ListenableBuilder(
-        listenable: _vm,
-        builder: (context, _) => CustomScrollView(
-          slivers: [
-            const SliverToBoxAdapter(child: _LoginHero()),
-            SliverPadding(
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _vm,
+          builder: (context, _) => Center(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
-                AceSpacing.page,
-                AceSpacing.x5,
-                AceSpacing.page,
-                AceSpacing.x6,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: AutofillGroup(child: _form(context)),
-                  ),
-                ),
+                  AceSpacing.x5, AceSpacing.x5, AceSpacing.x5, AceSpacing.x6),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: AutofillGroup(child: _form(context)),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _form(BuildContext context) {
+    final muted =
+        context.text.bodyMedium?.copyWith(color: context.ace.textMuted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Como você vai entrar?', style: context.text.titleMedium),
-        const SizedBox(height: AceSpacing.x3),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AceChoiceCard(
-                  compact: true,
-                  icon: Icons.directions_walk,
-                  title: 'Agente de campo',
-                  subtitle: 'Registrar visitas nos lotes',
-                  selected: _vm.perfil == Perfil.agente,
-                  onTap: () => _vm.choosePerfil(Perfil.agente),
-                ),
+        // marca
+        Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: context.colors.primary,
+                borderRadius: BorderRadius.circular(AceRadius.sm),
               ),
-              const SizedBox(width: AceSpacing.x3),
-              Expanded(
-                child: AceChoiceCard(
-                  compact: true,
-                  icon: Icons.insights_outlined,
-                  title: 'Supervisor',
-                  subtitle: 'Acompanhar a quadra e a equipe',
-                  selected: _vm.perfil == Perfil.supervisor,
-                  onTap: () => _vm.choosePerfil(Perfil.supervisor),
-                ),
-              ),
-            ],
-          ),
+              child: Icon(Icons.health_and_safety,
+                  size: 18, color: context.colors.onPrimary),
+            ),
+            const SizedBox(width: AceSpacing.x2),
+            Text('ACE CONTROL',
+                style: context.text.titleMedium?.copyWith(
+                    color: context.colors.primary, letterSpacing: 0.6)),
+          ],
+        ),
+        const SizedBox(height: AceSpacing.x6),
+        Text('Entre na sua conta', style: context.text.displaySmall),
+        const SizedBox(height: AceSpacing.x2),
+        Text('Use sua matrícula e senha para entrar.', style: muted),
+        const SizedBox(height: AceSpacing.x6),
+        Text('Entrar como', style: context.text.titleSmall),
+        const SizedBox(height: AceSpacing.x2),
+        AceSegmented<Perfil>(
+          enabled: !_vm.isLoading,
+          value: _vm.perfil,
+          onChanged: _vm.choosePerfil,
+          segments: const [
+            AceSegment(
+                value: Perfil.agente,
+                label: 'Agente de campo',
+                icon: Icons.directions_walk),
+            AceSegment(
+                value: Perfil.supervisor,
+                label: 'Supervisor',
+                icon: Icons.insights_outlined),
+          ],
         ),
         const SizedBox(height: AceSpacing.x5),
         AceTextField(
           label: 'Matrícula',
+          hint: 'Ex.: 123456',
           controller: _matricula,
           focusNode: _matriculaFocus,
-          icon: Icons.badge_outlined,
           keyboardType: TextInputType.number,
           autofillHints: const [AutofillHints.username],
           error: _vm.matriculaError,
@@ -146,7 +158,6 @@ class _LoginSceneState extends State<LoginScene> {
           label: 'Senha',
           controller: _senha,
           focusNode: _senhaFocus,
-          icon: Icons.lock_outline,
           obscure: true,
           autofillHints: const [AutofillHints.password],
           error: _vm.senhaError,
@@ -154,66 +165,29 @@ class _LoginSceneState extends State<LoginScene> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _submit(),
         ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _esqueciSenha,
+            child: const Text('Esqueceu a senha?'),
+          ),
+        ),
         if (_vm.errorMessage != null) ...[
-          const SizedBox(height: AceSpacing.x4),
           AceInlineMessage(message: _vm.errorMessage!),
+          const SizedBox(height: AceSpacing.x4),
         ],
-        const SizedBox(height: AceSpacing.x5),
         AceButton(
           label: _vm.submitLabel,
-          icon: Icons.arrow_forward,
           loading: _vm.isLoading,
           onPressed: _submit,
         ),
-      ],
-    );
-  }
-}
-
-/// Topo do login: só o nome do app, sobre o fundo da tela. Entra uma vez ao abrir.
-class _LoginHero extends StatefulWidget {
-  const _LoginHero();
-
-  @override
-  State<_LoginHero> createState() => _LoginHeroState();
-}
-
-class _LoginHeroState extends State<_LoginHero> {
-  bool _shown = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _shown = true);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          AceSpacing.page, top + AceSpacing.x8, AceSpacing.page, 0),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: AnimatedOpacity(
-            opacity: _shown ? 1 : 0,
-            duration: const Duration(milliseconds: 420),
-            child: SizedBox(
-              width: double.infinity,
-              child: Text(
-                'ACE CONTROL',
-                style: context.text.headlineMedium?.copyWith(
-                  color: context.colors.onSurface,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          ),
+        const SizedBox(height: AceSpacing.x6),
+        Text(
+          'Ainda não tem acesso? Fale com a supervisão da sua região.',
+          textAlign: TextAlign.center,
+          style: muted,
         ),
-      ),
+      ],
     );
   }
 }

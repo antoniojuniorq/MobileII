@@ -41,6 +41,18 @@ List<AceIsoArea> isoAreasOf(Quadra q) => [
         ),
     ];
 
+/// Conjuntos na ordem de leitura: QI 01…47, depois QC e a faixa comercial.
+List<Conjunto> conjuntosOrdenados(Quadra q) {
+  int rank(String nome) => nome.startsWith('QI')
+      ? 0
+      : nome.startsWith('QC')
+          ? 1
+          : 2;
+  return [...q.conjuntos]..sort((a, b) => rank(a.nome) != rank(b.nome)
+      ? rank(a.nome) - rank(b.nome)
+      : a.nome.compareTo(b.nome));
+}
+
 Map<AceLotStatus, int> lotCountsOf(Iterable<Lote> lotes) => {
       for (final s in AceLotStatus.values)
         s: lotes.where((l) => aceLotStatusOf(l.status) == s).length,
